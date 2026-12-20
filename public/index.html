@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zj</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    header { background: #1e40af; color: white; padding: 24px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.8rem; }
+    header p { margin: 8px 0 0; font-size: 0.95rem; opacity: 0.95; line-height: 1.4; }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .room { background: white; border-radius: 16px; padding: 20px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); cursor: pointer; transition: transform 0.1s; }
+    .room:active { transform: scale(0.98); }
+    .room h2 { margin: 0 0 6px; font-size: 1.1rem; }
+    .room p { margin: 0; font-size: 0.9rem; color: #475569; }
+    #chatScreen { display: none; }
+    #messages { height: 60vh; overflow-y: auto; background: white; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .msg { max-width: 80%; margin: 6px 0; padding: 10px 14px; border-radius: 16px; font-size: 15px; }
+    .me { background: #1e40af; color: white; margin-left: auto; }
+    .them { background: #e2e8f0; }
+    .system { text-align: center; font-size: 13px; color: #64748b; }
+    #inputRow { display: flex; gap: 8px; }
+    input { flex: 1; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 15px; }
+    button { background: #1e40af; color: white; border: none; border-radius: 999px; padding: 0 18px; font-weight: 600; }
+    .typing { font-size: 13px; color: #64748b; height: 18px; }
+    .active { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Zj</h1>
+    <p>Anonymous chat for Nigerians.<br>Talk about exams, football, or personal problems — no real name or phone number needed.</p>
+  </header>
+
+  <div class="container" id="home">
+    <div class="active" id="activeUsers">Active users: 0</div>
+
+    <div class="room" onclick="joinRoom('exam')">
+      <h2>Exam & School Help</h2>
+      <p>Discuss WAEC, JAMB, NECO questions anonymously</p>
+    </div>
+
+    <div class="room" onclick="joinRoom('football')">
+      <h2>Football Talk Room</h2>
+      <p>Talk about matches, teams, players & predictions</p>
+    </div>
+
+    <div class="room" onclick="joinRoom('confession')">
+      <h2>Confession + Advice</h2>
+      <p>Share problems anonymously and get advice</p>
+    </div>
+  </div>
+
+  <div class="container" id="chatScreen">
+    <div class="active" id="roomName"></div>
+    <div class="typing" id="typing"></div>
+    <div id="messages"></div>
+    <div id="inputRow">
+      <button onclick="skip()">Skip</button>
+      <input id="msgInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter')send()" oninput="onType()">
+      <button onclick="send()">Send</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let currentRoom = '';
+    let typingTimer;
+
+    const roomNames = {
+      exam: 'Exam & School Help',
+      football: 'Football Talk Room',
+      confession: 'Confession + Advice'
+    };
+
+    function joinRoom(room) {
+      currentRoom = room;
+      socket.emit('join', { room });
+      document.getElementById('home').style.display = 'none';
+      document.getElementById('chatScreen').style.display = 'block';
+      document.getElementById('roomName').textContent = roomNames[room];
+      document.getElementById('messages').innerHTML = '<div class="system">Looking for someone...</div>';
+      lock(true);
+    }
+
+    function lock(locked) {
+      document.getElementById('msgInput').disabled = locked;
+    }
+
+    function send() {
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit('message', text);
+      addMsg(text, 'me');
+      input.value = '';
+      socket.emit('stopTyping');
+    }
+
+    function onType() {
+      socket.emit('typing');
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => socket.emit('stopTyping'), 1000);
+    }
+
+    function skip() {
+      socket.emit('skip');
+      document.getElementById('messages').innerHTML = '<div class="system">Looking for a new match...</div>';
+      lock(true);
+    }
+
+    function addMsg(text, cls) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.textContent = text;
+      document.getElementById('messages').appendChild(div);
+      document.getElementById('messages').scrollTop = 9999;
+    }
+
+    socket.on('activeUsers', n => {
+      document.getElementById('activeUsers').textContent = 'Active users: ' + n;
+    });
+
+    socket.on('matched', () => {
+      document.getElementById('messages').innerHTML = '';
+      addMsg('Connected! Start chatting.', 'system');
+      lock(false);
+    });
+
+    socket.on('message', msg => addMsg(msg, 'them'));
+    socket.on('typing', () => document.getElementById('typing').textContent = 'Stranger is typing...');
+    socket.on('stopTyping', () => document.getElementById('typing').textContent = '');
+    socket.on('partnerLeft', () => {
+      addMsg('Stranger left the chat.', 'system');
+      lock(true);
+    });
+    socket.on('waiting', () => {
+      lock(true);
+    });
+  </script>
+</body>
+</html>
