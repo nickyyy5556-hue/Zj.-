@@ -2,108 +2,162 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Zj</title>
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: white; height: 100vh; display: flex; flex-direction: column; }
-    header { background: #1e293b; padding: 16px; text-align: center; border-bottom: 1px solid #334155; }
-    header h1 { margin: 0; font-size: 1.5rem; }
-    #content { flex: 1; overflow-y: auto; padding-bottom: 80px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      font-family: system-ui, -apple-system, sans-serif; 
+      background: #0f172a; 
+      color: white; 
+      min-height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+    }
+    header { 
+      background: #1e293b; 
+      padding: 18px 16px; 
+      text-align: center; 
+      border-bottom: 1px solid #334155; 
+    }
+    header h1 { font-size: clamp(1.4rem, 4vw, 1.7rem); }
+    #content { 
+      flex: 1; 
+      overflow-y: auto; 
+      padding: 16px 16px 90px; 
+    }
 
-    #news { padding: 12px; }
-    .post { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
-    .post .name { font-weight: 600; font-size: 14px; }
-    .post .text { margin-top: 6px; font-size: 15px; line-height: 1.4; }
-    .post .time { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .post, .choice { 
+      background: #1e293b; 
+      border-radius: 14px; 
+      padding: 16px 18px; 
+      margin-bottom: 12px; 
+    }
+    .choice { cursor: pointer; transition: transform 0.1s; }
+    .choice:active { transform: scale(0.98); }
+    .post .name, .choice strong { font-weight: 600; font-size: 15px; }
+    .post .text, .choice span { margin-top: 6px; font-size: 14.5px; line-height: 1.45; color: #e2e8f0; }
+    .post .time { font-size: 12px; color: #94a3b8; margin-top: 10px; }
 
-    #chatScreen { display: none; padding: 12px; height: 100%; flex-direction: column; }
-    #messages { flex: 1; overflow-y: auto; background: #1e293b; border-radius: 12px; padding: 12px; }
-    .msg { max-width: 80%; margin: 6px 0; padding: 10px 14px; border-radius: 16px; font-size: 15px; }
+    #chatScreen { 
+      display: none; 
+      padding: 12px 16px; 
+      height: calc(100vh - 130px); 
+      flex-direction: column; 
+    }
+    #messages { 
+      flex: 1; 
+      overflow-y: auto; 
+      background: #1e293b; 
+      border-radius: 14px; 
+      padding: 14px; 
+      margin-bottom: 12px; 
+    }
+    .msg { 
+      max-width: 82%; 
+      margin: 8px 0; 
+      padding: 10px 14px; 
+      border-radius: 18px; 
+      font-size: 15px; 
+      line-height: 1.4; 
+    }
     .me { background: #3b82f6; margin-left: auto; }
     .them { background: #334155; }
-    .system { text-align: center; font-size: 13px; color: #94a3b8; }
-    #inputRow { display: flex; gap: 8px; margin-top: 10px; }
-    input { flex: 1; padding: 12px 16px; border: none; border-radius: 999px; background: #334155; color: white; }
-    .skip-btn, .send-btn { border: none; border-radius: 999px; padding: 0 16px; color: white; font-weight: 600; }
-    .typing { font-size: 13px; color: #94a3b8; height: 18px; }
-    .active { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
-
-    nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: #0f172a;
-      border-top: 1px solid #334155;
-      display: flex; justify-content: space-around;
-      padding: 6px 0 10px;
-      z-index: 100;
+    .system { text-align: center; font-size: 13px; color: #94a3b8; margin: 10px 0; }
+    #inputRow { display: flex; gap: 10px; }
+    input { 
+      flex: 1; 
+      padding: 13px 16px; 
+      border: none; 
+      border-radius: 999px; 
+      background: #334155; 
+      color: white; 
+      font-size: 15px; 
     }
-    nav button {
-      background: none; border: none; color: #94a3b8;
-      display: flex; flex-direction: column; align-items: center;
-      font-size: 10px; gap: 3px; cursor: pointer; flex: 1;
+    button.send, button.skip { 
+      border: none; 
+      border-radius: 999px; 
+      padding: 0 18px; 
+      color: white; 
+      font-weight: 600; 
+      font-size: 14px; 
+    }
+    button.skip { background: #64748b; display: none; }
+    .typing { font-size: 13px; color: #94a3b8; height: 20px; margin-bottom: 6px; }
+    .active { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+
+    nav { 
+      position: fixed; 
+      bottom: 0; left: 0; right: 0; 
+      background: #0f172a; 
+      border-top: 1px solid #334155; 
+      display: flex; 
+      justify-content: space-around; 
+      padding: 8px 0 12px; 
+      z-index: 100; 
+    }
+    nav button { 
+      background: none; border: none; color: #94a3b8; 
+      display: flex; flex-direction: column; align-items: center; 
+      font-size: 11px; gap: 4px; cursor: pointer; flex: 1; 
     }
     nav button.active { color: white; }
-    nav button svg { width: 22px; height: 22px; }
+
+    @media (min-width: 600px) {
+      #content { max-width: 520px; margin: 0 auto; padding-top: 24px; }
+      #chatScreen { max-width: 520px; margin: 0 auto; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Zj</h1>
-  </header>
+  <header><h1>Zj</h1></header>
 
   <div id="content">
-    <div id="news">
-      <div class="post">
-        <div class="name">Zj News</div>
-        <div class="text">Welcome to Zj. Chat anonymously about exams, football, and life.</div>
-        <div class="time">Just now</div>
-      </div>
-      <div class="post">
-        <div class="name">Exam Tips</div>
-        <div class="text">JAMB candidates: focus on past questions and time management this week.</div>
-        <div class="time">2h ago</div>
-      </div>
-      <div class="post">
-        <div class="name">Football</div>
-        <div class="text">Super Eagles preparing for their next match. Who do you think will score?</div>
-        <div class="time">5h ago</div>
-      </div>
+    <div id="news" class="section active">
+      <div class="post"><div class="name">Zj News</div><div class="text">Welcome to Zj. Chat anonymously about exams, football, and life.</div><div class="time">Just now</div></div>
+      <div class="post"><div class="name">Exam Tips</div><div class="text">JAMB candidates: focus on past questions and time management this week.</div><div class="time">2h ago</div></div>
+    </div>
+
+    <div id="exam" class="section">
+      <div class="choice" onclick="openAI()"><strong>AI Tutor</strong><br><span>Ask any exam question. Get instant explanation.</span></div>
+      <div class="choice" onclick="joinRoom('exam')"><strong>Student Chat</strong><br><span>Match with another student to discuss and clarify.</span></div>
+    </div>
+
+    <div id="football" class="section">
+      <div class="post"><div class="name">Football News</div><div class="text">Super Eagles preparing for their next match. Who do you think will score?</div><div class="time">Today</div></div>
+      <div class="post"><div class="name">Premier League</div><div class="text">Top teams continue to battle for the title. Check latest results.</div><div class="time">2h ago</div></div>
+      <div class="choice" onclick="joinRoom('football')"><strong>Chat about Football</strong><br><span>Talk with other fans</span></div>
+    </div>
+
+    <div id="confession" class="section">
+      <div class="choice" onclick="joinRoom('confession')"><strong>Confess & Get Advice</strong><br><span>Share anonymously and hear from others</span></div>
+    </div>
+
+    <div id="anon" class="section">
+      <div class="choice" onclick="joinRoom('anon')"><strong>Anonymous Chat</strong><br><span>Talk to a random stranger</span></div>
     </div>
 
     <div id="chatScreen">
-      <div class="active" id="activeUsers">Active users: 0</div>
+      <div class="active" id="activeUsers" style="display:none">Active users: 0</div>
       <div class="active" id="roomName"></div>
       <div class="typing" id="typing"></div>
       <div id="messages"></div>
       <div id="inputRow">
-        <button class="skip-btn" onclick="skip()">Skip</button>
+        <button class="skip" id="skipBtn" onclick="skip()">Skip</button>
         <input id="msgInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter')send()" oninput="onType()">
-        <button class="send-btn" onclick="send()">Send</button>
+        <button class="send" onclick="send()">Send</button>
       </div>
     </div>
   </div>
 
   <nav>
-    <button onclick="showNews()" id="tabNews" class="active">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-      Home
-    </button>
-    <button onclick="joinRoom('exam')" id="tabExam" style="color:#22c55e">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-      Exam
-    </button>
-    <button onclick="joinRoom('football')" id="tabFootball" style="color:#f59e0b">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
-      Football
-    </button>
-    <button onclick="joinRoom('confession')" id="tabConfession" style="color:#ec4899">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-      Confess
-    </button>
-    <button onclick="joinRoom('anon')" id="tabAnon" style="color:#8b5cf6">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
-      Anon
-    </button>
+    <button onclick="showSection('news')" id="tabNews" class="active">Home</button>
+    <button onclick="showSection('exam')" id="tabExam" style="color:#22c55e">Exam</button>
+    <button onclick="showSection('football')" id="tabFootball" style="color:#f59e0b">Football</button>
+    <button onclick="showSection('confession')" id="tabConfession" style="color:#ec4899">Confess</button>
+    <button onclick="showSection('anon')" id="tabAnon" style="color:#8b5cf6">Anon</button>
   </nav>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -111,46 +165,33 @@
     const socket = io();
     let currentRoom = '';
     let typingTimer;
+    const roomNames = { exam: 'Student Chat', football: 'Football Chat', confession: 'Confession', anon: 'Anonymous Chat' };
 
-    const roomNames = {
-      exam: 'Exam & School Help',
-      football: 'Football Talk Room',
-      confession: 'Confession + Advice',
-      anon: 'Anonymous Chat'
-    };
-
-    function showNews() {
-      document.getElementById('news').style.display = 'block';
+    function showSection(id) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.getElementById('chatScreen').style.display = 'none';
-      setActiveTab('tabNews');
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab' + id.charAt(0).toUpperCase() + id.slice(1)).classList.add('active');
     }
 
-    function setActiveTab(id) {
-      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
+    function openAI() {
+      alert('AI Tutor coming soon. For now, use Student Chat to discuss with others.');
     }
 
     function joinRoom(room) {
       currentRoom = room;
       socket.emit('join', { room });
-      document.getElementById('news').style.display = 'none';
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.getElementById('chatScreen').style.display = 'flex';
       document.getElementById('roomName').textContent = roomNames[room];
       document.getElementById('messages').innerHTML = '<div class="system">Looking for someone...</div>';
+      document.getElementById('skipBtn').style.display = (room === 'anon') ? 'inline-block' : 'none';
+      document.getElementById('activeUsers').style.display = (room === 'anon') ? 'block' : 'none';
       lock(true);
-
-      const tabMap = {
-        exam: 'tabExam',
-        football: 'tabFootball',
-        confession: 'tabConfession',
-        anon: 'tabAnon'
-      };
-      setActiveTab(tabMap[room]);
     }
 
-    function lock(locked) {
-      document.getElementById('msgInput').disabled = locked;
-    }
+    function lock(locked) { document.getElementById('msgInput').disabled = locked; }
 
     function send() {
       const input = document.getElementById('msgInput');
@@ -183,25 +224,20 @@
     }
 
     socket.on('activeUsers', n => {
-      document.getElementById('activeUsers').textContent = 'Active users: ' + n;
+      if (currentRoom === 'anon') document.getElementById('activeUsers').textContent = 'Active users: ' + n;
     });
-
     socket.on('matched', () => {
       document.getElementById('messages').innerHTML = '';
       addMsg('Connected! Start chatting.', 'system');
       lock(false);
     });
-
     socket.on('message', msg => addMsg(msg, 'them'));
     socket.on('typing', () => document.getElementById('typing').textContent = 'Stranger is typing...');
     socket.on('stopTyping', () => document.getElementById('typing').textContent = '');
-    socket.on('partnerLeft', () => {
-      addMsg('Stranger left the chat.', 'system');
-      lock(true);
-    });
+    socket.on('partnerLeft', () => { addMsg('Stranger left.', 'system'); lock(true); });
     socket.on('waiting', () => lock(true));
 
-    showNews();
+    showSection('news');
   </script>
 </body>
 </html>
